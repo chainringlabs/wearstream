@@ -347,5 +347,5 @@ or did not finish; and stop a run that receives an `environment` failure.
 
 - `docs/high-level-design.md`: "The capture tree is the contract", "Partitions are UTC fetch
   slices"
-- grecohome-dagster `docs/intent/core/bronze/bronze-design.md`: the bronze writer this
-  component continues
+- grecohome-dagster [`docs/intent/core/bronze/bronze-design.md`](https://github.com/tgrecojr/grecohome-dagster/blob/9003fb1dd2c2974c8c087ad43e2c3ab771faf75d/docs/intent/core/bronze/bronze-design.md):
+  the bronze writer this component continues

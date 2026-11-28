@@ -266,8 +266,8 @@ before.
 
 ## References
 
-- grecohome-dagster `docs/intent/core/checks/checks-design.md`: the families this component
-  continues
+- grecohome-dagster [`docs/intent/core/checks/checks-design.md`](https://github.com/tgrecojr/grecohome-dagster/blob/9003fb1dd2c2974c8c087ad43e2c3ab771faf75d/docs/intent/core/checks/checks-design.md):
+  the families this component continues
 - `docs/intent/capture/capture-design.md`: the read helpers and the definition of a capture
 - `docs/intent/supervisor/supervisor-design.md`: `checks` jobs, source states, `/state`
 - `docs/intent/whoop/capture/capture-design.md`, `docs/intent/garmin/capture/capture-design.md`:
