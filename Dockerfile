@@ -1,12 +1,16 @@
 # syntax=docker/dockerfile:1
 # WearStream image: a supervisor daemon that captures raw Whoop and Garmin Connect data.
 # Stage 1 builds the virtual environment with uv; stage 2 is Chainguard's distroless Python.
+#
+# Base images come from chainringlabs/base-images: signature-verified copies of
+# cgr.dev/chainguard/python, held back 3 days (`aged`). Both tags move together
+# from the same daily record, so the builder's venv matches the runtime Python.
 
 # =============================================================================
 # Stage 1: builder
 # =============================================================================
 # @spec DELIVERY-IMAGE-001, DELIVERY-IMAGE-002, DELIVERY-IMAGE-003
-FROM cgr.dev/chainguard/python:latest-dev@sha256:8baf9c15f136262ed5578e795e782a1945e3bf6cec000873f4e93421a1ed8370 AS builder
+FROM ghcr.io/chainringlabs/base/python-dev:aged@sha256:1689a3c901b8161dc118eca7fce9c0705fdd92c7b2ee373a27d229fcabe79fee AS builder
 
 USER root
 WORKDIR /app
@@ -39,7 +43,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # =============================================================================
 # @spec DELIVERY-IMAGE-004, DELIVERY-IMAGE-005, DELIVERY-IMAGE-006, DELIVERY-IMAGE-007
 # @spec DELIVERY-IMAGE-008, DELIVERY-IMAGE-009
-FROM cgr.dev/chainguard/python:latest@sha256:2f72bd207faa364dcbf8e47b593e8e6b794432f35b3f2f78d62439a3b4cf3088
+FROM ghcr.io/chainringlabs/base/python:aged@sha256:996acbcf4149df29073e8063aa0fe504f548eb019c37b80828d1465f9dfdbb54
 
 LABEL org.opencontainers.image.title="wearstream" \
       org.opencontainers.image.description="Self-hosted capture of your raw Whoop and Garmin Connect data" \

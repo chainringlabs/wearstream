@@ -16,7 +16,7 @@ in a comment.
 
 ## The image
 
-- [x] **DELIVERY-IMAGE-001**: The Dockerfile shall build in two stages, from `cgr.dev/chainguard/python:latest-dev` and then `cgr.dev/chainguard/python:latest`, each pinned by digest.
+- [x] **DELIVERY-IMAGE-001**: The Dockerfile shall build in two stages, from `ghcr.io/chainringlabs/base/python-dev:aged` and then `ghcr.io/chainringlabs/base/python:aged` (the organization's delayed copies of Chainguard's Python images), each pinned by digest.
 - [x] **DELIVERY-IMAGE-002**: The builder stage shall run as root, take `uv` from a digest-pinned `ghcr.io/astral-sh/uv` image, set `UV_PYTHON_DOWNLOADS=never`, `UV_LINK_MODE=copy` and `UV_COMPILE_BYTECODE=1`, install dependencies with `uv sync --frozen --no-dev --no-install-project` before copying the source, and then install the project with `uv sync --frozen --no-dev --no-editable` into `/app/.venv`.
 - [x] **DELIVERY-IMAGE-003**: The builder stage shall install a pinned version of Wolfi's `tini` package, and the runtime stage shall receive `/usr/bin/tini` and that package's SPDX document.
 - [x] **DELIVERY-IMAGE-004**: The runtime stage shall receive only `/app/.venv` from the build, not the source tree.
@@ -49,7 +49,7 @@ in a comment.
 ## Dependency updates
 
 - [x] **DELIVERY-DEPS-001**: `renovate.json` shall extend `github>chainringlabs/renovate-config`.
-- [x] **DELIVERY-DEPS-002**: `renovate.json` shall group the Chainguard builder and runtime images into one update.
+- [x] **DELIVERY-DEPS-002**: `renovate.json` shall group the Chainguard builder and runtime images (`ghcr.io/chainringlabs/base/python-dev` and `ghcr.io/chainringlabs/base/python`) into one update.
 - [x] **DELIVERY-DEPS-003**: `renovate.json` shall exempt `garminconnect` from the minimum release age and put its updates in a group of their own with automerge off.
 
 ## Configuration template and deployments
