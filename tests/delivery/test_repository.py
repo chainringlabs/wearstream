@@ -64,8 +64,12 @@ def _rule_for(renovate: dict, name: str) -> dict:
 
 # @spec DELIVERY-DEPS-002
 def test_chainguard_builder_and_runtime_update_together(renovate: dict) -> None:
-    rule = _rule_for(renovate, "cgr.dev/chainguard/python")
+    rule = _rule_for(renovate, "ghcr.io/chainringlabs/base/python")
     assert rule.get("groupName")
+    assert sorted(rule["matchDepNames"]) == [
+        "ghcr.io/chainringlabs/base/python",
+        "ghcr.io/chainringlabs/base/python-dev",
+    ]
 
 
 # @spec DELIVERY-DEPS-003

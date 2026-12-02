@@ -14,11 +14,12 @@ def _stages(dockerfile: str) -> list[str]:
 
 
 # @spec DELIVERY-IMAGE-001
-def test_two_stages_from_digest_pinned_chainguard_python(dockerfile: str) -> None:
+def test_two_stages_from_digest_pinned_aged_chainguard_python(dockerfile: str) -> None:
     stages = _stages(dockerfile)
     assert len(stages) == 2
-    assert re.match(rf"FROM cgr\.dev/chainguard/python:latest-dev{DIGEST} AS builder", stages[0])
-    assert re.match(rf"FROM cgr\.dev/chainguard/python:latest{DIGEST}\s", stages[1])
+    base = r"FROM ghcr\.io/chainringlabs/base"
+    assert re.match(rf"{base}/python-dev:aged{DIGEST} AS builder", stages[0])
+    assert re.match(rf"{base}/python:aged{DIGEST}\s", stages[1])
 
 
 # @spec DELIVERY-IMAGE-002

@@ -41,15 +41,18 @@ only if a vulnerability must be ignored, with the reason beside it.
 
 ## The image
 
-A two-stage build from Chainguard's Python images, each `FROM` pinned by digest:
+A two-stage build from Chainguard's Python images, each `FROM` pinned by digest. They are pulled as
+the organization's delayed copies: `chainringlabs/base-images` signature-verifies and records the
+upstream images daily and points the `aged` tags at the record from three days earlier, because
+`cgr.dev` gives Renovate no release date to apply a cooldown to. Both tags come from one record:
 
-1. **Builder**: `cgr.dev/chainguard/python:latest-dev`, switched to `USER root`. It copies `uv` from
+1. **Builder**: `ghcr.io/chainringlabs/base/python-dev:aged`, switched to `USER root`. It copies `uv` from
    a pinned `ghcr.io/astral-sh/uv` image and sets `UV_PYTHON_DOWNLOADS=never` (uv must use the
    image's Python, never download its own), `UV_LINK_MODE=copy` and `UV_COMPILE_BYTECODE=1`. It
    installs a pinned version of Wolfi's `tini` package. Dependencies are installed first
    (`uv sync --frozen --no-dev --no-install-project`), in a layer of their own, then the project
    (`uv sync --frozen --no-dev --no-editable`), into `/app/.venv`.
-2. **Runtime**: `cgr.dev/chainguard/python:latest`, distroless (no shell, no package manager). It
+2. **Runtime**: `ghcr.io/chainringlabs/base/python:aged`, distroless (no shell, no package manager). It
    receives `/app/.venv`, `/usr/bin/tini`, and `tini`'s package SPDX document, so the image's SBOM and
    scanners account for the copied binary.
 
@@ -68,9 +71,6 @@ The image runs with a **read-only root filesystem**: the only writable places ar
 and a `tmpfs` at `/tmp`, which Python's temporary files and `HOME` need. The builder and runtime
 images are updated together, in one Renovate group, so the virtual environment is always built by
 the Python it runs on.
-
-Moving to the organization's delayed, verified base images (`ghcr.io/chainringlabs/base/python`)
-is tracked in issue #17.
 
 ## CI
 
@@ -107,10 +107,9 @@ again.
 **Required checks.** A repository ruleset on `main` requires the `test.yml` jobs and the
 supply-chain scan, on top of the organization's GitGuardian check, so an automerged dependency
 update can't merge with failing tests. It is created in the same change that adds the workflows,
-since a check that never reports would block every pull request. The shared preset also expects a
-repository cooldown check for images whose registry gives no release date (`cgr.dev`); WearStream
-accepts that risk until issue #17 moves it to the organization's delayed base images, and the
-digest pin plus the Python-version smoke test bound what an unreviewed base update can change.
+since a check that never reports would block every pull request. Images whose registry gives no
+release date (`cgr.dev`) get their cooldown from the organization's delayed base images instead,
+and the digest pin plus the Python-version smoke test bound what a base update can change.
 
 ## Releases
 
@@ -207,7 +206,7 @@ contributors, with the LID block.
 |---|---|---|---|
 | CI | The organization's reusable workflows, plus a repository `test.yml` | Workflows of WearStream's own | Signing, SBOM, provenance, scanning and retention are built and reviewed once for every repository; only tests and the smoke test are repository-specific. |
 | Pull-request image check | Build and smoke-test in `test.yml`, no push | Call `ci/docker-publish.yml` on pull requests | The shared job needs write and OIDC permissions, which pull requests (Renovate's included) shouldn't hold, and it can't run the image; the other services build in `test.yml` too. |
-| Base image | `cgr.dev/chainguard/python`, pinned by digest | The delayed `base/python:aged` copies now | `base-images` doesn't track Chainguard Python yet; issue #17 tracks the move. |
+| Base image | The delayed `base/python-dev:aged` and `base/python:aged` copies of Chainguard Python, pinned by digest | `cgr.dev/chainguard/python` directly | `cgr.dev` gives no release date, so a digest could arrive the day it was published; the copies are signature-verified and held three days. |
 | Python version | Whatever the runtime image ships, declared once in `requires-python` and enforced by the smoke test | A `.python-version` file; a fixed version declared by hand | The runtime decides the Python that runs; declaring another lets CI test a version that never ships. `.python-version` is git-ignored by convention, so `requires-python` is the one committed place. |
 | PID 1 | `tini` from Wolfi, pinned, with its SPDX document | The daemon reaps orphans itself; Docker's `--init` | The supervisor spawns process groups and needs a real init; bundling it means no deployment has to remember `--init`. |
 | Requirements files | None; `uv.lock` only | Export `requirements.txt` files and check them in CI | Hosted Renovate updates only `uv.lock`, so exported files would fail every dependency update; the organization's other services and its scanning workflow work from `uv.lock`. This departs from the general scaffolding rule of committing requirements files. |
