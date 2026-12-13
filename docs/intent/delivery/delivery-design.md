@@ -75,7 +75,8 @@ the Python it runs on.
 ## CI
 
 All workflows declare `permissions: {}` at the top and grant each job only what it needs; nothing a
-pull request runs holds write or OIDC permissions. Calls to `chainringlabs/ci` are pinned to a full
+pull request runs holds write or OIDC permissions, except the AI review's comment job, whose token
+can write to the pull request and which runs no code from it. Calls to `chainringlabs/ci` are pinned to a full
 commit SHA with the release tag in a comment, as the organization requires.
 
 | Workflow | Triggers | Does |
@@ -84,6 +85,9 @@ commit SHA with the release tag in a comment, as the organization requires.
 | `supply-chain.yml` | Pull requests, Mondays 13:00 UTC, manual | A first job reads the Python major.minor; then calls `ci/supply-chain.yml` with it as `python-version`, passing only the Socket key secret by name (never every secret): OSV in diff mode on pull requests; OSV in full mode plus `pip-audit` on the schedule and manual runs |
 | `docker-publish.yml` | Pushes to `main`; `v*` tags | A release-check job always runs (a no-op off tags) and reads the Python major.minor; then `ci/supply-chain.yml` (with that `python-version`), then `ci/docker-publish.yml`, which pushes `ghcr.io/chainringlabs/wearstream` (`latest` on `main`, `X.Y.Z` and `X.Y` on tags, `sha-<short>` always), signs it with cosign and attaches an SBOM and build provenance |
 | `ghcr-retention.yml` | Mondays 06:00 UTC, manual | Calls `ci/ghcr-retention.yml` with `exclude-tags: latest,*.*.*`, so release versions are never pruned while `sha-` builds of `main` are |
+| `codex-review.yml` | Pull requests: opened, reopened, marked ready, pushed to | Calls `ci/codex-review.yml`, passing only the OpenRouter key secret by name: an advisory AI review posted as one comment; neither of its checks is required |
+
+**The AI review.** `codex-review.yml` calls the organization's shared Codex review workflow (`chainringlabs/ci`, pinned by commit) when a pull request is opened, reopened, marked ready or pushed to. It gives each pull request a second opinion from a model of a different vendor than the agent that writes most of the code, posted as one comment that later runs edit. It is advisory: its checks (`review / Review` and `review / Comment`) are not required, and a failed or mistaken review blocks nothing. The shared workflow treats the pull request as untrusted text. Its `Review` job can only read the repository and runs OpenAI's Codex action with no network, sending its requests to OpenRouter under the organization's `OPENROUTER_API_KEY` secret, which the caller passes by name. Its `Comment` job, the only one whose token can write to the pull request, runs no code from it. Draft pull requests, bot-authored ones and ones from forks are skipped, and a new commit cancels the review of the one before it.
 
 **The image smoke test** runs the freshly built image with `WEARSTREAM_SOURCES=whoop,garmin`,
 three empty mounts owned by uid `65532`, `--read-only --tmpfs /tmp --cap-drop ALL --security-opt
@@ -218,6 +222,7 @@ contributors, with the LID block.
 | Install mode | Non-editable virtual environment | Editable install with the source tree copied | The runtime needs only the environment, which is smaller and ships no source. |
 | Volumes in the image | None declared | `VOLUME` for each mount | A missing mount then fails loudly (a read-only filesystem) instead of writing to an anonymous volume lost on replacement. |
 | Deployment image tag | Exact `X.Y.Z` | `latest`; `X.Y` | Upgrades are deliberate; `X.Y` and `latest` change under a restart. |
+| Standing of the AI review | An advisory comment; its checks are not required | A required check; a review that requests changes | Its accuracy on this codebase is unmeasured. As a gate, a model's mistake or a provider outage would block merges, Renovate's auto-merge among them. |
 
 ## Open Questions & Future Decisions
 
@@ -227,7 +232,7 @@ contributors, with the LID block.
 
 ## References
 
-- `chainringlabs/ci`: `docker-publish.yml`, `supply-chain.yml`, `ghcr-retention.yml` and its README
+- `chainringlabs/ci`: `docker-publish.yml`, `supply-chain.yml`, `ghcr-retention.yml`, `codex-review.yml` and its README
   (image verification)
 - `chainringlabs/renovate-config`: the shared preset
 - `chainringlabs/base-images`: delayed, verified base images

@@ -39,6 +39,8 @@ in a comment.
 - [x] **DELIVERY-CI-008**: On pushes to `main` and on `v*` tags, `docker-publish.yml` shall run its release-check job, then call the shared `supply-chain.yml` with `python-version` from DELIVERY-CI-011, then call the shared `docker-publish.yml`, each only if the step before it succeeded.
 - [x] **DELIVERY-CI-009**: `ghcr-retention.yml` shall call the shared `ghcr-retention.yml` every Monday at 06:00 UTC and on manual runs, with `exclude-tags` keeping `latest` and every `X.Y.Z` version.
 - [x] **DELIVERY-CI-010**: The repository shall have a ruleset on `main` requiring the `test.yml` jobs and the supply-chain scan to pass before merging, created together with those workflows.
+- [x] **DELIVERY-CI-012**: When a pull request is opened, reopened, marked ready for review or receives a new commit, `codex-review.yml` shall call the organization's shared Codex review workflow, pinned by commit, granting it `contents: read` and `pull-requests: write` and passing the `OPENROUTER_API_KEY` secret by name, and shall cancel a review of the same pull request that is still running.
+- [x] **DELIVERY-CI-013**: The checks `codex-review.yml` reports shall not be among the checks required to merge into `main`.
 
 ## Releases
 
