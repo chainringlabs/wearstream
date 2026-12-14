@@ -98,9 +98,8 @@ Ordered. The higher tenet wins a conflict.
 - **Compatibility with existing captures over a cleaner layout.** When a fresh layout or
   sidecar format would be tidier than the one existing capture trees use, keep the existing
   one.
-- **Shared core, source-specific overrides.** Put behavior in the core and have each source
-  use it. Add source-specific logic only where that source's data demands it, and write down
-  why in the source's design doc.
+- **Shared core, source-specific overrides.** When behavior could live in the core or in one
+  source, put it in the core; a source carries logic of its own only where its data demands it.
 
 ## System Design
 
@@ -172,7 +171,8 @@ The design is split into these components, each with its own design doc under
 | Delivery | The container image, its hardening, CI and the reference deployments |
 
 Sources depend on the core components, never the reverse, so a change to a core contract
-cascades to every source that relies on it.
+cascades to every source that relies on it. Logic a source carries in place of the core is
+recorded, with the reason, in that source's design doc.
 
 ## Key Design Decisions
 
