@@ -24,7 +24,7 @@ Chainguard-based Python services, so one person can maintain them all the same w
 
 | Item | Choice |
 |---|---|
-| Python | The version the Chainguard runtime image ships (3.15 today), declared once as `requires-python = ">=3.15"` in `pyproject.toml`. CI reads the major.minor from there, tests on it and passes it to the shared scan; the image smoke test fails if the image's major.minor differs, so a runtime change arrives as a reviewed pull request. There is no `.python-version` file (it is git-ignored by convention) |
+| Python | The major.minor the Chainguard runtime image ships (3.15 today). `.python-version` pins the exact version that CI, the shared scan and local environments use; `requires-python = ">=3.15"` in `pyproject.toml` sets the minimum. The shared workflow lint fails if the major.minor of the image's Python differs from the pin, so a runtime change arrives as a reviewed pull request |
 | Project | One package, `wearstream`, in `src/wearstream/`, tests in `tests/`, repository scripts in `scripts/`, agent configuration in `.claude/`; `pyproject.toml` declares the `wearstream` console script |
 | Dependencies | uv: `pyproject.toml` and `uv.lock` are the single source of truth |
 | Dependency cooldown | `[tool.uv] exclude-newer = "7 days"`, which is how the shared Renovate preset applies its cooldown to uv projects, with `garminconnect` exempted (below) |
@@ -32,7 +32,7 @@ Chainguard-based Python services, so one person can maintain them all the same w
 | Lint and format | Ruff (`ruff check --no-cache`, `ruff format --check`) |
 | Tests | pytest with coverage, at least 90% of lines; tests follow the `@spec` annotation convention |
 | Size limits | No Python file under `src/`, `scripts/` or `tests/` over 300 physical lines, and no function over 50 lines (from its definition to its last line, by the syntax tree), checked by a script in CI |
-| Local environment | `uv sync`, or `uv venv --python 3.15` followed by `uv pip install -e . --group dev` |
+| Local environment | `uv sync`, or `uv venv` followed by `uv pip install -e . --group dev` |
 
 Files at the root: `pyproject.toml`, `uv.lock`, `Dockerfile`, `.dockerignore`
 (the `.gitignore` entries plus `.git/`, `docs/`, `tests/`, `scripts/`, `.claude/`), `.env.example`,
@@ -81,18 +81,17 @@ commit SHA with the release tag in a comment, as the organization requires.
 
 | Workflow | Triggers | Does |
 |---|---|---|
-| `test.yml` | Pull requests | **Python:** a first job reads the major.minor from `requires-python` for the jobs after it. **Check:** `uv lock --check`; `uv sync --frozen`; Ruff lint and format; the size-limit script; the spec-citation script; pytest with coverage (at least 90%) on that Python. **Image:** build the image locally (no push, `load: true`) and smoke-test it (below) |
-| `supply-chain.yml` | Pull requests, Mondays 13:00 UTC, manual | A first job reads the Python major.minor; then calls `ci/supply-chain.yml` with it as `python-version`, passing only the Socket key secret by name (never every secret): OSV in diff mode on pull requests; OSV in full mode plus `pip-audit` on the schedule and manual runs |
-| `docker-publish.yml` | Pushes to `main`; `v*` tags | A release-check job always runs (a no-op off tags) and reads the Python major.minor; then `ci/supply-chain.yml` (with that `python-version`), then `ci/docker-publish.yml`, which pushes `ghcr.io/chainringlabs/wearstream` (`latest` on `main`, `X.Y.Z` and `X.Y` on tags, `sha-<short>` always), signs it with cosign and attaches an SBOM and build provenance |
+| `test.yml` | Pull requests | **Lint:** calls `ci/workflow-lint.yml`, which lints the workflows and compares the Python pin with the `Dockerfile`'s base images. **Check:** `uv lock --check`; `uv sync --frozen`; Ruff lint and format; the size-limit script; the spec-citation script; pytest with coverage (at least 90%), on the pinned Python. **Image:** build the image locally (no push, `load: true`) and smoke-test it (below) |
+| `supply-chain.yml` | Pull requests, Mondays 13:00 UTC, manual | Calls `ci/supply-chain.yml`, which reads `.python-version`, passing only the Socket key secret by name (never every secret): OSV in diff mode on pull requests; OSV in full mode plus `pip-audit` on the schedule and manual runs |
+| `docker-publish.yml` | Pushes to `main`; `v*` tags | A release-check job always runs (a no-op off tags); then `ci/supply-chain.yml`, then `ci/docker-publish.yml`, which pushes `ghcr.io/chainringlabs/wearstream` (`latest` on `main`, `X.Y.Z` and `X.Y` on tags, `sha-<short>` always), signs it with cosign and attaches an SBOM and build provenance |
 | `ghcr-retention.yml` | Mondays 06:00 UTC, manual | Calls `ci/ghcr-retention.yml` with `exclude-tags: latest,*.*.*`, so release versions are never pruned while `sha-` builds of `main` are |
-| `codex-review.yml` | Pull requests: opened, reopened, marked ready, pushed to | Calls `ci/codex-review.yml`, passing only the OpenRouter key secret by name: an advisory AI review posted as one comment; neither of its checks is required |
+| `codex-review.yml` | Pull requests: opened, reopened, marked ready, pushed to | Calls `ci/codex-review.yml`, passing only the OpenRouter key secret by name: an advisory AI review posted as a comment; neither of its checks is required |
 
-**The AI review.** `codex-review.yml` calls the organization's shared Codex review workflow (`chainringlabs/ci`, pinned by commit) when a pull request is opened, reopened, marked ready or pushed to. It gives each pull request a second opinion from a model of a different vendor than the agent that writes most of the code, posted as one comment that later runs edit. It is advisory: its checks (`review / Review` and `review / Comment`) are not required, and a failed or mistaken review blocks nothing. The shared workflow treats the pull request as untrusted text. Its `Review` job can only read the repository and runs OpenAI's Codex action with no network, sending its requests to OpenRouter under the organization's `OPENROUTER_API_KEY` secret, which the caller passes by name. Its `Comment` job, the only one whose token can write to the pull request, runs no code from it. Draft pull requests, bot-authored ones and ones from forks are skipped, and a new commit cancels the review of the one before it.
+**The AI review.** `codex-review.yml` calls the organization's shared Codex review workflow (`chainringlabs/ci`, pinned by commit) when a pull request is opened, reopened, marked ready or pushed to. It gives each pull request a second opinion from a model of a different vendor than the agent that writes most of the code, posted as a new comment for each reviewed commit, with the earlier ones collapsed as outdated. It is advisory: its checks (`review / Review` and `review / Comment`) are not required, and a failed or mistaken review blocks nothing. The shared workflow treats the pull request as untrusted text. Its `Review` job can only read the repository and runs OpenAI's Codex action with no network, sending its requests to OpenRouter under the organization's `OPENROUTER_API_KEY` secret, which the caller passes by name. Its `Comment` job, the only one whose token can write to the pull request, runs no code from it. Draft pull requests, bot-authored ones and ones from forks are skipped, and a new commit cancels the review of the one before it.
 
 **The image smoke test** runs the freshly built image with `WEARSTREAM_SOURCES=whoop,garmin`,
 three empty mounts owned by uid `65532`, `--read-only --tmpfs /tmp --cap-drop ALL --security-opt
-no-new-privileges`, and no credentials. It checks that `wearstream version` runs; that the image's
-Python major.minor matches `requires-python`; that `wearstream healthcheck` exits `1` with a missing
+no-new-privileges`, and no credentials. It checks that `wearstream version` runs; that `wearstream healthcheck` exits `1` with a missing
 heartbeat as its reason before the daemon starts; that the daemon logs `daemon_started`, both sources
 reach `waiting_for_auth` without any network call (which exercises child processes, `curl_cffi` and
 `garminconnect` in the distroless runtime), and `wearstream healthcheck` then exits `0`; and that
@@ -113,7 +112,7 @@ supply-chain scan, on top of the organization's GitGuardian check, so an automer
 update can't merge with failing tests. It is created in the same change that adds the workflows,
 since a check that never reports would block every pull request. Images whose registry gives no
 release date (`cgr.dev`) get their cooldown from the organization's delayed base images instead,
-and the digest pin plus the Python-version smoke test bound what a base update can change.
+and the digest pin plus the lint's Python comparison bound what a base update can change.
 
 ## Releases
 
@@ -136,8 +135,8 @@ and the digest pin plus the Python-version smoke test bound what a base update c
 
 - the Chainguard builder and runtime images as one group, never updated apart. A digest that changes
   only the Python patch version automerges after CI; one that changes the minor version fails the
-  smoke test, and the documented Python-bump pull request updates `requires-python` and re-locks
-  together;
+  workflow lint, and a Python-bump pull request updates the digests, `.python-version` and
+  `requires-python` and re-locks together;
 - **`garminconnect` without the 7-day cooldown, in its own group with automerge off**: when Garmin
   changes its sign-in, a library fix must reach a release in days, but a same-day release of the
   library that handles the Garmin password is merged by a person, never automatically. uv's
@@ -211,7 +210,7 @@ contributors, with the LID block.
 | CI | The organization's reusable workflows, plus a repository `test.yml` | Workflows of WearStream's own | Signing, SBOM, provenance, scanning and retention are built and reviewed once for every repository; only tests and the smoke test are repository-specific. |
 | Pull-request image check | Build and smoke-test in `test.yml`, no push | Call `ci/docker-publish.yml` on pull requests | The shared job needs write and OIDC permissions, which pull requests (Renovate's included) shouldn't hold, and it can't run the image; the other services build in `test.yml` too. |
 | Base image | The delayed `base/python-dev:aged` and `base/python:aged` copies of Chainguard Python, pinned by digest | `cgr.dev/chainguard/python` directly | `cgr.dev` gives no release date, so a digest could arrive the day it was published; the copies are signature-verified and held three days. |
-| Python version | Whatever the runtime image ships, declared once in `requires-python` and enforced by the smoke test | A `.python-version` file; a fixed version declared by hand | The runtime decides the Python that runs; declaring another lets CI test a version that never ships. `.python-version` is git-ignored by convention, so `requires-python` is the one committed place. |
+| Python version | An exact version in `.python-version`, held to the runtime image's major.minor by the workflow lint | Reading the major.minor from `requires-python` in CI; no pin | `uv`, the shared workflows and Renovate all read `.python-version`, so local shells and CI run the same Python, as in the organization's other Python services. `requires-python` states only a minimum. The lint keeps CI from testing a major.minor that never ships. |
 | PID 1 | `tini` from Wolfi, pinned, with its SPDX document | The daemon reaps orphans itself; Docker's `--init` | The supervisor spawns process groups and needs a real init; bundling it means no deployment has to remember `--init`. |
 | Requirements files | None; `uv.lock` only | Export `requirements.txt` files and check them in CI | Hosted Renovate updates only `uv.lock`, so exported files would fail every dependency update; the organization's other services and its scanning workflow work from `uv.lock`. This departs from the general scaffolding rule of committing requirements files. |
 | Merge gating | A repository ruleset requiring tests, the image check and the supply-chain scan | Rely on the organization ruleset | It requires only the secret scan, and the preset automerges; without required checks a failing update merges. |

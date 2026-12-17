@@ -14,9 +14,13 @@ def test_dependencies_are_declared_only_in_pyproject_and_the_lock(root: Path) ->
 
 
 # @spec DELIVERY-REPO-002
-def test_python_is_declared_once_as_a_major_minor_floor(root: Path, pyproject: dict) -> None:
-    assert re.fullmatch(r">=3\.\d+", pyproject["project"]["requires-python"])
-    assert not (root / ".python-version").exists()
+def test_python_is_pinned_exactly_and_satisfies_the_floor(root: Path, pyproject: dict) -> None:
+    pin = re.fullmatch(r"(\d+)\.(\d+)\.\d+\n", (root / ".python-version").read_text())
+    floor = re.fullmatch(r">=(\d+)\.(\d+)", pyproject["project"]["requires-python"])
+    assert pin and floor
+    assert tuple(map(int, pin.groups())) >= tuple(map(int, floor.groups()))
+    ignored = (root / ".gitignore").read_text().splitlines()
+    assert ".python-version" not in ignored
 
 
 # @spec DELIVERY-REPO-003

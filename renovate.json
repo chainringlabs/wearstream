@@ -3,7 +3,7 @@
   "extends": ["github>chainringlabs/renovate-config"],
   "packageRules": [
     {
-      "description": "Keep the aged Chainguard builder (base/python-dev) and runtime (base/python) in lockstep, so the venv copied from the builder always matches the runtime Python. A digest that changes the Python minor version fails the image smoke test and needs a manual requires-python bump.",
+      "description": "Keep the aged Chainguard builder (base/python-dev) and runtime (base/python) in lockstep, so the venv copied from the builder always matches the runtime Python. A digest that changes the Python minor version fails the workflow lint and needs .python-version and requires-python changed in the same pull request.",
       "matchDepNames": [
         "ghcr.io/chainringlabs/base/python",
         "ghcr.io/chainringlabs/base/python-dev"

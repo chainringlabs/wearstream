@@ -1,4 +1,4 @@
-# @spec DELIVERY-CI-001, DELIVERY-CI-003, DELIVERY-CI-004, DELIVERY-CI-011
+# @spec DELIVERY-CI-001, DELIVERY-CI-003, DELIVERY-CI-004, DELIVERY-CI-011, DELIVERY-CI-014
 name: Test
 
 on:
@@ -7,32 +7,16 @@ on:
 permissions: {}
 
 jobs:
-  # actionlint and zizmor over this repository's workflows.
+  # actionlint and zizmor over this repository's workflows, and the Python pin against the
+  # Dockerfile's base images.
   workflows:
     name: Lint
     permissions:
       contents: read
-    uses: chainringlabs/ci/.github/workflows/workflow-lint.yml@4dc95715e7b5c5362334341c4365ba774213cfb8 # v2.1.1
-
-  python:
-    name: Python version
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    outputs:
-      version: ${{ steps.read.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Read requires-python
-        id: read
-        run: echo "version=$(python3 scripts/python_version.py)" >> "$GITHUB_OUTPUT"
+    uses: chainringlabs/ci/.github/workflows/workflow-lint.yml@d11b9f4ead4cae049011bb2b73f0668a68164503 # v2.5.0
 
   check:
     name: Check
-    needs: python
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -46,9 +30,7 @@ jobs:
           enable-cache: true
           cache-dependency-glob: uv.lock
       - name: Install Python
-        env:
-          PYTHON_VERSION: ${{ needs.python.outputs.version }}
-        run: uv python install "$PYTHON_VERSION"
+        run: uv python install
       - name: Lock is current
         run: uv lock --check
       - name: Install
@@ -66,7 +48,6 @@ jobs:
 
   image:
     name: Image
-    needs: python
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -87,15 +68,10 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Smoke test
-        env:
-          PYTHON_VERSION: ${{ needs.python.outputs.version }}
         run: |
           set -euo pipefail
           run() { docker run --rm --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges "$@"; }
           run wearstream:test version
-          actual=$(run --entrypoint python wearstream:test -c 'import sys; print("%d.%d" % sys.version_info[:2])')
-          echo "image Python $actual, requires-python $PYTHON_VERSION"
-          test "$actual" = "$PYTHON_VERSION"
 
           # Three empty mounts owned by the image's uid, both sources on, no credentials.
           mounts=$(mktemp -d)

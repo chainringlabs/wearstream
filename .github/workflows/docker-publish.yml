@@ -16,8 +16,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-    outputs:
-      python: ${{ steps.python.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,18 +25,13 @@ jobs:
         env:
           REF: ${{ github.ref }}
         run: python3 scripts/check_release.py --ref "$REF"
-      - name: Read requires-python
-        id: python
-        run: echo "version=$(python3 scripts/python_version.py)" >> "$GITHUB_OUTPUT"
 
   supply-chain:
     name: Supply chain
     needs: release-check
     permissions:
       contents: read
-    uses: chainringlabs/ci/.github/workflows/supply-chain.yml@4dc95715e7b5c5362334341c4365ba774213cfb8 # v2.1.1
-    with:
-      python-version: ${{ needs.release-check.outputs.python }}
+    uses: chainringlabs/ci/.github/workflows/supply-chain.yml@d11b9f4ead4cae049011bb2b73f0668a68164503 # v2.5.0
     secrets:
       SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
 
@@ -51,4 +44,4 @@ jobs:
       id-token: write
       attestations: write
       artifact-metadata: write
-    uses: chainringlabs/ci/.github/workflows/docker-publish.yml@4dc95715e7b5c5362334341c4365ba774213cfb8 # v2.1.1
+    uses: chainringlabs/ci/.github/workflows/docker-publish.yml@d11b9f4ead4cae049011bb2b73f0668a68164503 # v2.5.0
