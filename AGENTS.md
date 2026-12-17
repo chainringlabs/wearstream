@@ -11,7 +11,7 @@ is the interface. Design: `docs/high-level-design.md`.
 
 ## Tech Stack
 
-- Language: Python 3.15, the version the Chainguard runtime ships, declared once as `requires-python` in `pyproject.toml`; managed with uv (one `pyproject.toml`, one `uv.lock`, no requirements files)
+- Language: Python 3.15, the version the Chainguard runtime ships; `.python-version` pins the exact version CI and local shells use, and `requires-python` sets the minimum; managed with uv (one `pyproject.toml`, one `uv.lock`, no requirements files)
 - HTTP: httpx (Whoop); `garminconnect` with its `curl_cffi` transport (Garmin Connect, consumer sign-in)
 - Logging: structlog (console by default, JSON Lines with `WEARSTREAM_LOG_FORMAT=json`)
 - Lint and format: Ruff; tests: pytest with coverage (at least 90%)

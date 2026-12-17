@@ -1,4 +1,4 @@
-"""scripts/python_version.py and scripts/check_release.py."""
+"""scripts/check_release.py."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 
 
-def _pyproject(root: Path, version: str, requires: str = ">=3.15") -> None:
+def _pyproject(root: Path, version: str) -> None:
     (root / "pyproject.toml").write_text(
-        f'[project]\nname = "x"\nversion = "{version}"\nrequires-python = "{requires}"\n'
+        f'[project]\nname = "x"\nversion = "{version}"\nrequires-python = ">=3.15"\n'
     )
 
 
@@ -35,20 +35,6 @@ def _repo(root: Path, version: str) -> str:
     _git(root, "add", ".")
     _git(root, "commit", "-qm", "c")
     return _git(root, "rev-parse", "HEAD")
-
-
-# @spec DELIVERY-CI-011
-def test_python_version_prints_the_major_minor_floor(tmp_path: Path) -> None:
-    _pyproject(tmp_path, "1.0.0", ">=3.15")
-    result = _script("python_version.py", cwd=tmp_path)
-    assert result.returncode == 0
-    assert result.stdout.strip() == "3.15"
-
-
-# @spec DELIVERY-CI-011
-def test_python_version_refuses_a_floor_that_is_not_major_minor(tmp_path: Path) -> None:
-    _pyproject(tmp_path, "1.0.0", ">=3.15.2")
-    assert _script("python_version.py", cwd=tmp_path).returncode == 1
 
 
 # @spec DELIVERY-REL-001

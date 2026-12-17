@@ -50,7 +50,6 @@ def test_pull_request_checks(workflows: dict) -> None:
     test = workflows["test.yml"]
     assert set(_triggers(test)) == {"pull_request"}
     check = test["jobs"]["check"]
-    assert check["needs"] == "python"
     runs = _runs(check)
     ordered = [
         "uv lock --check",
@@ -64,7 +63,6 @@ def test_pull_request_checks(workflows: dict) -> None:
     positions = [runs.index(command) for command in ordered]
     assert positions == sorted(positions)
     assert "--cov-fail-under=90" in runs
-    assert "needs.python.outputs.version" in str(check)
 
 
 # @spec DELIVERY-CI-004
@@ -76,7 +74,6 @@ def test_pull_request_image_build_and_smoke_test(workflows: dict) -> None:
     assert build["with"]["platforms"] == "linux/amd64"
     runs = _runs(image)
     assert "wearstream:test version" in runs  # the image's entry point is `wearstream`
-    assert "needs.python.outputs.version" in str(image)
     for hardening in ("--read-only", "--tmpfs /tmp", "--cap-drop ALL", "no-new-privileges"):
         assert hardening in runs, hardening
     assert "WEARSTREAM_SOURCES=whoop,garmin" in runs
@@ -98,7 +95,6 @@ def test_supply_chain_caller(workflows: dict) -> None:
     assert triggers["schedule"] == [{"cron": "0 13 * * 1"}]
     job = workflow["jobs"]["supply-chain"]
     assert job["uses"].startswith("chainringlabs/ci/.github/workflows/supply-chain.yml@")
-    assert job["with"]["python-version"] == "${{ needs.python.outputs.version }}"
     assert job["secrets"] == {"SOCKET_SECURITY_API_KEY": "${{ secrets.SOCKET_SECURITY_API_KEY }}"}
 
 
@@ -112,7 +108,6 @@ def test_publish_runs_release_check_then_scan_then_publish(workflows: dict) -> N
     scan, image = jobs["supply-chain"], jobs["image"]
     assert scan["needs"] == "release-check"
     assert scan["uses"].startswith("chainringlabs/ci/.github/workflows/supply-chain.yml@")
-    assert scan["with"]["python-version"] == "${{ needs.release-check.outputs.python }}"
     assert image["needs"] == "supply-chain"
     assert image["uses"].startswith("chainringlabs/ci/.github/workflows/docker-publish.yml@")
     assert set(image["permissions"]) == {"contents", *WRITE_PERMISSIONS}
@@ -130,15 +125,18 @@ def test_retention_keeps_latest_and_every_release(workflows: dict) -> None:
 
 
 # @spec DELIVERY-CI-011
-def test_python_version_comes_from_a_first_job(workflows: dict) -> None:
-    for name, job_name, output in (
-        ("test.yml", "python", "version"),
-        ("supply-chain.yml", "python", "version"),
-        ("docker-publish.yml", "release-check", "python"),
-    ):
-        job = workflows[name]["jobs"][job_name]
-        assert output in job["outputs"], (name, job_name)
-        assert "scripts/python_version.py" in _runs(job), (name, job_name)
+def test_workflows_take_python_from_the_pin(workflows: dict) -> None:
+    check = workflows["test.yml"]["jobs"]["check"]
+    assert "uv python install" in [step.get("run") for step in check["steps"]]
+    for name in ("supply-chain.yml", "docker-publish.yml"):
+        scan = workflows[name]["jobs"]["supply-chain"]
+        assert "python-version" not in scan.get("with", {}), name
+
+
+# @spec DELIVERY-CI-014
+def test_pull_requests_lint_workflows_and_the_python_pin(workflows: dict) -> None:
+    lint = workflows["test.yml"]["jobs"]["workflows"]
+    assert lint["uses"].startswith("chainringlabs/ci/.github/workflows/workflow-lint.yml@")
 
 
 # @spec DELIVERY-REL-001
