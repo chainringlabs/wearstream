@@ -111,8 +111,12 @@ can call, and the day goes to `needs_refill`.
 A `reference` unit calls every selected `static`, `static_goals`, `weekly`, `per_profile` and
 `per_device` entry, in catalog order, capturing into the UTC fetch-date folder (no `dt` passed).
 Each run therefore writes into a new folder once a day. A `weekly` entry asks for the 4 weeks
-ending on the fetch date. Devices and the profile number are discovered with one call each first;
-if a discovery fails, the entries that depend on it are failed requests.
+ending on the fetch date.
+
+Devices are discovered with one call first; if it fails, each `per_device` entry is a failed
+request. The profile number is the profile id the library loaded at sign-in: it costs no call. If
+the signed-in client holds no profile id, each `per_profile` entry is a failed request. Either way
+the unit continues with what it can call.
 
 ## What is written
 
@@ -213,6 +217,7 @@ warnings: a training break produces one, which is the intended signal.
 | Deadline margin | No call starts with less than 3 minutes left | 60 seconds, as for Whoop | One Garmin call, with the library's own retries, can take about two minutes. |
 | Selection default | Everything selected | Exclude empty-on-most-hardware entries | A device that starts producing a stream begins populating without configuration. |
 | Sidecar request fields | Library method name and call arguments | HTTP URLs | The library doesn't expose its URLs; the method and arguments identify and replay the call, and match existing captures. |
+| Where the profile number comes from | The profile id the library loads at sign-in | The `id` of the user settings (`get_user_profile`); a call made only to discover it | Sign-in already loads it, so it costs no call and doesn't depend on which entries are selected. `get_userprofile_settings` carries no profile id at all. |
 | Catalog coverage | The collections captured before WearStream (61 entries plus the fan-out); every other readable method listed as reviewed | Capture every readable method the library offers | Continuity of the existing tree comes first; most uncovered methods are aliases or range variants, and each new collection needs its own flags and checks. |
 
 ## Open Questions & Future Decisions

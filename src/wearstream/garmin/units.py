@@ -121,17 +121,16 @@ def daily(run: _Run) -> None:
     _activities(run, day)
 
 
-# @spec GARMIN-CAPTURE-REF-001, GARMIN-CAPTURE-REF-002
+# @spec GARMIN-CAPTURE-REF-001, GARMIN-CAPTURE-REF-002, GARMIN-CAPTURE-REF-003
+# @spec GARMIN-CAPTURE-REF-004
 def reference(run: _Run) -> None:
     entries = [
         e for e in CATALOG if e.kind in catalog.REFERENCE_KINDS and selected(e.name, run.ctx.values)
     ]
-    devices = profile = None
+    devices = None
     if any(e.kind == "per_device" for e in entries):
         devices = _device_ids(_discover(run, "get_devices"))
-    if any(e.kind == "per_profile" for e in entries):
-        found = _discover(run, "get_userprofile_settings")
-        profile = found.get("id") if isinstance(found, dict) else None
+    profile = getattr(run.caller.client, "profile_id", None)  # loaded by the library at sign-in
     fetch_date = clock.utc_now().date().isoformat()
     for entry in entries:
         try:
@@ -144,7 +143,7 @@ def reference(run: _Run) -> None:
                 run.fetch(entry, {"end": fetch_date, "weeks": 4}, fetch_date, 4)
             elif entry.kind == "per_profile":
                 if profile is None:
-                    run.failed(entry.name, "profile discovery failed")
+                    run.failed(entry.name, "the sign-in gave no profile id")
                     continue
                 run.fetch(entry, {"user_profile_number": profile}, profile)
             elif devices is None:

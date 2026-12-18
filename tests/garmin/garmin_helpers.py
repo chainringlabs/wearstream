@@ -172,7 +172,7 @@ def default_answer(name: str) -> Any:
     if name == "get_devices":
         return [{"deviceId": 111}]
     if name == "get_userprofile_settings":
-        return {"id": 777, "displayName": "Runner"}
+        return {"displayName": "Runner", "preferredLocale": "en"}
     if name == "get_activities_by_date":
         return []
     if name == "download_activity":

@@ -28,8 +28,10 @@ entries; "selected" means turned on by the operator's selection and exclusion li
 
 ## The `reference` unit
 
-- [x] **GARMIN-CAPTURE-REF-001**: When a `reference` unit runs, it shall call, in catalog order, every selected `static` entry, the `static_goals` entry once per goal status, each `weekly` entry with `end` the UTC fetch date and `weeks` 4, each `per_profile` entry with the discovered profile number, and each `per_device` entry once per discovered device, capturing every result with no `dt`.
-- [x] **GARMIN-CAPTURE-REF-002**: If device or profile-number discovery fails in a `reference` unit, then the unit shall report each entry depending on it as a failed request and continue.
+- [x] **GARMIN-CAPTURE-REF-001**: When a `reference` unit runs, it shall call, in catalog order, every selected `static` entry, the `static_goals` entry once per goal status, each `weekly` entry with `end` the UTC fetch date and `weeks` 4, each `per_profile` entry with the signed-in client's profile id as the profile number, and each `per_device` entry once per discovered device, capturing every result with no `dt`.
+- [x] **GARMIN-CAPTURE-REF-002**: If device discovery fails in a `reference` unit, then the unit shall report each selected `per_device` entry as a failed request and continue.
+- [x] **GARMIN-CAPTURE-REF-003**: If the signed-in client holds no profile id in a `reference` unit, then the unit shall report each selected `per_profile` entry as a failed request without calling it, and continue.
+- [x] **GARMIN-CAPTURE-REF-004**: After sign-in, a `reference` unit shall make no library call other than one `get_devices` call, when a `per_device` entry is selected, and the calls of its selected entries.
 
 ## What is written
 
