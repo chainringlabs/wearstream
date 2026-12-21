@@ -58,7 +58,7 @@ in a comment.
 ## Configuration template and deployments
 
 - [x] **DELIVERY-DEPLOY-001**: `.env.example` shall list every operator setting except the path settings, with its default, commented out and unquoted, plus `WEARSTREAM_SOURCES=whoop,garmin` uncommented, and no credential; a test shall fail when it and the settings registry disagree.
-- [x] **DELIVERY-DEPLOY-002**: The reference Compose file and Ansible task in `docs/deploy/` shall run the image by an exact `X.Y.Z` tag in a container named `wearstream`, restarting unless stopped, with a read-only root filesystem, a `tmpfs` at `/tmp`, all capabilities dropped, `no-new-privileges`, no published ports, no TTY, Docker's `init` off, a rotated `json-file` log, and a 60-second stop timeout.
+- [x] **DELIVERY-DEPLOY-002**: The reference Compose file and Ansible task in `docs/deploy/` shall run the image by an exact `X.Y.Z` tag, with or without that image's `@sha256:` digest after it, in a container named `wearstream`, restarting unless stopped, with a read-only root filesystem, a `tmpfs` at `/tmp`, all capabilities dropped, `no-new-privileges`, no published ports, no TTY, Docker's `init` off, a rotated `json-file` log, and a 60-second stop timeout.
 - [x] **DELIVERY-DEPLOY-003**: The reference deployments shall bind-mount host folders at `/data`, `/state` and `/secrets` without creating missing host folders (Compose's long syntax with `bind.create_host_path: false`; Ansible's `mounts:` with `type: bind`), and read settings from an environment file.
 
 ## Documentation

@@ -161,7 +161,9 @@ the top says credentials go in files under `/secrets`, never in this file.
 
 - run `ghcr.io/chainringlabs/wearstream:X.Y.Z`, restarting unless stopped (`restart: unless-stopped`
   in Compose, `restart_policy: unless-stopped` in Ansible), with the container named `wearstream`
-  so `docker exec wearstream …` works;
+  so `docker exec wearstream …` works. The tag may carry the image's digest
+  (`X.Y.Z@sha256:…`), which Renovate adds to the Compose file and keeps current; a release sets
+  the bare new tag, because that image's digest doesn't exist until the release is published;
 - mount host folders at `/data` (a filesystem with hard links), `/state` (a local filesystem) and
   `/secrets`, owned by the container's uid (the README shows the `chown`), refusing to create a
   missing folder (Compose's long syntax with `bind.create_host_path: false`; Ansible's `mounts:` with
@@ -220,7 +222,7 @@ contributors, with the LID block.
 | Acknowledging an advisory | One `osv-scanner.toml` beside `uv.lock`, honoured by OSV and `pip-audit` | Publish without waiting for the scan | Matches the organization's other services; a reasoned, dated entry unblocks publishing without disabling the scan. |
 | Install mode | Non-editable virtual environment | Editable install with the source tree copied | The runtime needs only the environment, which is smaller and ships no source. |
 | Volumes in the image | None declared | `VOLUME` for each mount | A missing mount then fails loudly (a read-only filesystem) instead of writing to an anonymous volume lost on replacement. |
-| Deployment image tag | Exact `X.Y.Z` | `latest`; `X.Y` | Upgrades are deliberate; `X.Y` and `latest` change under a restart. |
+| Deployment image tag | Exact `X.Y.Z`, with or without its digest | `latest`; `X.Y`; requiring the digest; forbidding it | Upgrades are deliberate; `X.Y` and `latest` change under a restart. A digest pins harder still, but a release can't name the digest of an image it hasn't published and Renovate doesn't manage the Ansible task, so it can't be required; forbidding it would fail Renovate's digest pinning over a file that is only an example. |
 | Standing of the AI review | An advisory comment; its checks are not required | A required check; a review that requests changes | Its accuracy on this codebase is unmeasured. As a gate, a model's mistake or a provider outage would block merges, Renovate's auto-merge among them. |
 
 ## Open Questions & Future Decisions
