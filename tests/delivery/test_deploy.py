@@ -29,19 +29,54 @@ def _numbers(version: str) -> tuple[int, ...]:
 
 def _pinned_tag_fits(tag: str, pyproject: dict) -> bool:
     """The reference deployments pin the latest release: the version itself at a release, and
-    an earlier release while `main` holds the next `.dev0`."""
+    an earlier release while `main` holds the next `.dev0`. The tag may carry the image's digest."""
     version = pyproject["project"]["version"]
-    if not re.fullmatch(r"\d+\.\d+\.\d+", tag):
+    match = re.fullmatch(r"(\d+\.\d+\.\d+)(@sha256:[0-9a-f]{64})?", tag)
+    if not match:
         return False
+    release = match[1]
     if not version.endswith(".dev0"):
-        return tag == version
-    return _numbers(tag) < _numbers(version.removesuffix(".dev0"))
+        return release == version
+    return _numbers(release) < _numbers(version.removesuffix(".dev0"))
 
 
 def _tag(image: str) -> str:
     repository, _, tag = image.partition(":")
     assert repository == "ghcr.io/chainringlabs/wearstream"
     return tag
+
+
+DIGEST = "sha256:" + "a1" * 32
+
+
+# @spec DELIVERY-DEPLOY-002
+@pytest.mark.parametrize(
+    ("tag", "version", "fits"),
+    [
+        ("0.1.0", "0.2.0.dev0", True),
+        (f"0.1.0@{DIGEST}", "0.2.0.dev0", True),
+        ("0.2.0", "0.2.0", True),
+        (f"0.2.0@{DIGEST}", "0.2.0", True),
+        ("0.2.0", "0.2.0.dev0", False),  # not published yet
+        (f"0.2.0@{DIGEST}", "0.2.0.dev0", False),
+        ("0.1.0", "0.2.0", False),  # a release pins itself
+        ("latest", "0.2.0.dev0", False),
+        ("0.1", "0.2.0.dev0", False),
+        (f"latest@{DIGEST}", "0.2.0.dev0", False),
+        (f"0.1@{DIGEST}", "0.2.0.dev0", False),
+        ("", "0.2.0.dev0", False),
+        (f"@{DIGEST}", "0.2.0.dev0", False),  # a digest alone names no release
+        ("0.1.0@", "0.2.0.dev0", False),
+        ("0.1.0@sha256:abc123", "0.2.0.dev0", False),
+        (f"0.1.0@{DIGEST.upper()}", "0.2.0.dev0", False),
+        (f"0.1.0@{DIGEST}0", "0.2.0.dev0", False),
+        (f"0.1.0@{DIGEST.replace('sha256', 'md5')}", "0.2.0.dev0", False),
+    ],
+)
+def test_a_pinned_tag_is_an_exact_release_with_or_without_its_digest(
+    tag: str, version: str, fits: bool
+) -> None:
+    assert _pinned_tag_fits(tag, {"project": {"version": version}}) is fits
 
 
 # @spec DELIVERY-DEPLOY-001

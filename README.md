@@ -136,7 +136,9 @@ WearStream re-captures only what changed and backfills only days with no capture
 
 Images are published as `ghcr.io/chainringlabs/wearstream:X.Y.Z`. To upgrade, change the pinned
 version in your Compose file or Ansible task and redeploy; the stop timeout lets running work finish,
-and the new version picks up where the old one stopped. A setting an older release used and a newer
+and the new version picks up where the old one stopped. If the image line also carries a digest
+(`X.Y.Z@sha256:…`), replace it with the new release's digest or remove it: Docker runs the image the
+digest names, whatever the tag says. A setting an older release used and a newer
 one retired is ignored, with a `setting_retired` warning in the log.
 
 Every image is signed and carries an SBOM and build provenance, made by the organization's shared
