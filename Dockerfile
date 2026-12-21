@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # WearStream image: a supervisor daemon that captures raw Whoop and Garmin Connect data.
 # Stage 1 builds the virtual environment with uv; stage 2 is Chainguard's distroless Python.
 #

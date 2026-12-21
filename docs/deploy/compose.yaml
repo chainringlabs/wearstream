@@ -8,7 +8,7 @@
 # @spec DELIVERY-DEPLOY-002, DELIVERY-DEPLOY-003
 services:
   wearstream:
-    image: ghcr.io/chainringlabs/wearstream:0.1.0   # pin an exact release; upgrade by editing it
+    image: ghcr.io/chainringlabs/wearstream:0.1.0@sha256:7a7e488360149dced551fd573261d6beebc1534b70e555db8da7668c1faa6a20   # pin an exact release; upgrade by editing it
     container_name: wearstream                      # so `docker exec -it wearstream ...` works
     restart: unless-stopped
     env_file: wearstream.env
