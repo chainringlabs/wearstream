@@ -198,7 +198,8 @@ the top says credentials go in files under `/secrets`, never in this file.
 6. **Backfill:** `WEARSTREAM_<SOURCE>_BACKFILL_FROM` and what to expect of its pace.
 7. **Adopting an existing capture tree:** mounting it as `/data`, stopping the other tool before
    WearStream refreshes a credential, and authorizing afresh.
-8. **Upgrading** (pin a new `X.Y.Z`; retired settings warn) and **verifying the image** (the
+8. **Upgrading** (pin a new `X.Y.Z`, replacing or removing a digest on the image line, which
+   otherwise keeps the old image running; retired settings warn) and **verifying the image** (the
    `gh attestation verify` and `cosign verify` commands from `chainringlabs/ci`).
 9. **Configuration reference:** `.env.example` and the operator-interface design.
 
