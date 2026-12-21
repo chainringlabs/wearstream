@@ -105,8 +105,13 @@ def test_pages_follow_next_token_with_limit_25(
     assert [r.url.params.get("nextToken") for r in asked] == [None, "A", "B"]
     assert {r.url.params["limit"] for r in asked} == {"25"}
     assert len(stored(data, "cycle")) == 3
-    second = sorted(stored(data, "cycle"), key=lambda c: c.ms)[1]
-    assert second.meta["request_params"]["nextToken"] == "A"
+    tokens_by_record = {
+        json.loads(c.payload.read_bytes())["records"][0]["id"]: c.meta["request_params"].get(
+            "nextToken"
+        )
+        for c in stored(data, "cycle")
+    }
+    assert tokens_by_record == {1: None, 2: "A", 3: "B"}
 
 
 # @spec WHOOP-CAPTURE-PAGE-003
