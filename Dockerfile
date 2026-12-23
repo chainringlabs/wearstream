@@ -10,7 +10,7 @@
 # Stage 1: builder
 # =============================================================================
 # @spec DELIVERY-IMAGE-001, DELIVERY-IMAGE-002, DELIVERY-IMAGE-003
-FROM ghcr.io/chainringlabs/base/python-dev:aged@sha256:456e102a3d93ca410cc96fb697cb2f12e608a3cfe94daafb53006ef7bfc3958a AS builder
+FROM ghcr.io/chainringlabs/base/python-dev:aged@sha256:c0762e152bcd40a4e5320124fc00634cbaf170f9a76b52bde279801f0aad77cd AS builder
 
 USER root
 WORKDIR /app
@@ -43,7 +43,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # =============================================================================
 # @spec DELIVERY-IMAGE-004, DELIVERY-IMAGE-005, DELIVERY-IMAGE-006, DELIVERY-IMAGE-007
 # @spec DELIVERY-IMAGE-008, DELIVERY-IMAGE-009
-FROM ghcr.io/chainringlabs/base/python:aged@sha256:239da264373ca54bfbb56de061222d39bc67a5f4880fba71f3dac6da970b2dc0
+FROM ghcr.io/chainringlabs/base/python:aged@sha256:1dca1874f8172e0dcd241189a0677e59295b9615983dd29eed68a012d33d3613
 
 LABEL org.opencontainers.image.title="wearstream" \
       org.opencontainers.image.description="Self-hosted capture of your raw Whoop and Garmin Connect data" \
