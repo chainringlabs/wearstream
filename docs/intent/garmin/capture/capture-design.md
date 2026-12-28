@@ -80,6 +80,9 @@ collection, each with a kind and flags. Every call goes through it.
 - **Empty answers are kept.** An empty 200 from an unflagged entry is captured as a faithful
   "asked, no data" record, so a device that starts producing a stream begins populating without
   any change.
+- **A collection added to the catalog starts with the window.** Backfill treats a day as missing
+  only when none of the job's collections has data for it, so days before the window are not
+  fetched for a new collection; the operator can run those days by hand.
 - **Alternate activity formats.** TCX, GPX, KML and CSV exports of each activity are off by
   default and can be turned on.
 - **Per-activity collections** (the fan-out endpoints and downloads below) are not catalog
@@ -218,7 +221,7 @@ warnings: a training break produces one, which is the intended signal.
 | Selection default | Everything selected | Exclude empty-on-most-hardware entries | A device that starts producing a stream begins populating without configuration. |
 | Sidecar request fields | Library method name and call arguments | HTTP URLs | The library doesn't expose its URLs; the method and arguments identify and replay the call, and match existing captures. |
 | Where the profile number comes from | The profile id the library loads at sign-in | The `id` of the user settings (`get_user_profile`); a call made only to discover it | Sign-in already loads it, so it costs no call and doesn't depend on which entries are selected. `get_userprofile_settings` carries no profile id at all. |
-| Catalog coverage | The collections captured before WearStream (61 entries plus the fan-out); every other readable method listed as reviewed | Capture every readable method the library offers | Continuity of the existing tree comes first; most uncovered methods are aliases or range variants, and each new collection needs its own flags and checks. |
+| Catalog coverage | The collections captured before WearStream, plus any later evaluated to hold data the tree doesn't (62 entries plus the fan-out); every other readable method listed as reviewed | Capture every readable method the library offers | Continuity of the existing tree comes first; most uncovered methods are aliases, range variants or views derived from captured collections, and each new collection needs its own flags and checks. `health_status` is catalogued because Garmin computes its baselines and they cannot be rebuilt from the other collections. |
 
 ## Open Questions & Future Decisions
 

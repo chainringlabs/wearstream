@@ -136,6 +136,24 @@ def test_none_and_flagged_empties_are_not_captured(
     assert json.loads(stored(data, "hydration")[0].payload.read_bytes()) == {}
 
 
+# @spec GARMIN-CAPTURE-DAILY-001, GARMIN-CAPTURE-WRITE-003, GARMIN-CAPTURE-DEDUPE-001
+def test_health_status_is_captured_for_the_day_even_when_empty(
+    session: Path, garmin: FakeLibrary, run: Run, data: Path
+) -> None:
+    garmin.answers["get_health_status"] = {}
+    run()
+    run()
+    assert [(a, k) for name, a, k, _t in garmin.calls if name == "get_health_status"] == [
+        ((D,), {})
+    ] * 2
+    [capture] = stored(data, "health_status")
+    assert json.loads(capture.payload.read_bytes()) == {}
+    assert (capture.meta["request_url"], capture.meta["request_params"]) == (
+        "get_health_status",
+        {"cdate": D},
+    )
+
+
 # @spec GARMIN-CAPTURE-WRITE-004, GARMIN-CAPTURE-WRITE-005
 def test_what_a_capture_holds(session: Path, garmin: FakeLibrary, run: Run, data: Path) -> None:
     garmin.answers["get_stress_data"] = None

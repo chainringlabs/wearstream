@@ -72,6 +72,7 @@ def test_everything_else_gets_freshness_and_activities_nothing(env: dict[str, st
     found = by_collection(env, WEARSTREAM_GARMIN_EXCLUDE="floors")
     assert set(found["devices"].families) == {"freshness"}
     assert set(found["weekly_steps"].families) == {"freshness"}
+    assert set(found["health_status"].families) == {"freshness"}
     assert "floors" not in found
     assert not set(found) & set(catalog.fan_out_collections(alt_formats=True))
     assert set(found) == {e.name for e in catalog.CATALOG} - {"floors"}

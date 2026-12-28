@@ -136,7 +136,6 @@ NOT_CAPTURED = frozenset(
         "get_health_snapshot_epochs",
         "get_health_snapshots",
         "get_health_snapshots_range",
-        "get_health_status",
         "get_health_status_range",
         "get_heart_rate_zones",
         "get_heart_rate_zones_v2",
