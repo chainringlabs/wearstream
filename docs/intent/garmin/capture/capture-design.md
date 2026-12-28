@@ -80,9 +80,10 @@ collection, each with a kind and flags. Every call goes through it.
 - **Empty answers are kept.** An empty 200 from an unflagged entry is captured as a faithful
   "asked, no data" record, so a device that starts producing a stream begins populating without
   any change.
-- **A collection added to the catalog starts with the window.** Backfill treats a day as missing
-  only when none of the job's collections has data for it, so days before the window are not
-  fetched for a new collection; the operator can run those days by hand.
+- **A collection added to the catalog starts with the window.** Backfill fetches only days that
+  are missing by the supervisor's definition, and a day on which another of the job's collections
+  has data is not missing. Days before the window that are already captured are therefore not
+  fetched again for a new collection; the operator can run those days by hand.
 - **Alternate activity formats.** TCX, GPX, KML and CSV exports of each activity are off by
   default and can be turned on.
 - **Per-activity collections** (the fan-out endpoints and downloads below) are not catalog
