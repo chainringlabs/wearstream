@@ -57,6 +57,7 @@ CATALOG: tuple[Entry, ...] = (
     _e("nutrition_meals", "get_nutrition_daily_meals", "daily", E),
     _e("nutrition_settings", "get_nutrition_daily_settings", "daily", E),
     _e("activities_fordate", "get_activities_fordate", "daily", E),
+    _e("health_status", "get_health_status", "daily"),
     _e("daily_steps", "get_daily_steps", "range"),
     _e("body_battery", "get_body_battery", "range"),
     _e("endurance_score", "get_endurance_score", "range"),

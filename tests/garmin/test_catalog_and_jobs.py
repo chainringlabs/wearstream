@@ -52,6 +52,7 @@ def test_the_daily_jobs_collections_are_what_a_daily_unit_writes(env: dict[str, 
     assert {
         "sleep",
         "stress",
+        "health_status",
         "activities",
         "device_solar",
         "activity_summary",
