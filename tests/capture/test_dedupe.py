@@ -5,13 +5,24 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import itertools
 import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from capture_helpers import DAY, put, put_capture
 
 from wearstream.capture import capture, clear_index, list_captures
+from wearstream.capture import write as writer
+
+
+@pytest.fixture(autouse=True)
+def one_capture_per_millisecond(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give each capture its own `ms`, so "newest" is the last one written: captures that
+    share an `ms` are ordered by their random short id."""
+    clock = itertools.count(writer.utc_now_ms())
+    monkeypatch.setattr(writer, "utc_now_ms", lambda: next(clock))
 
 
 def _cap(root: Path, payload: bytes, params: Any = None, **kw: Any) -> str:
